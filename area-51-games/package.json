@@ -1,6 +1,0 @@
-{
-  "name": "area-51-games", "version": "1.0.0", "private": true,
-  "description": "A real-time multiplayer arcade with a glass interface",
-  "type": "commonjs", "main": "server.js", "engines": {"node": ">=22"},
-  "scripts": {"start": "node server.js", "test": "node --test"}, "license": "MIT"
-}
