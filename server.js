@@ -3,7 +3,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const { randomBytes, randomInt } = require('node:crypto');
-const { GAMES, createMatch, applyMove, advance, publicGame } = require('./games');
+const { GAMES, createMatch, applyMove, advance, publicGame, stopMatch } = require('./games');
 const rooms = new Map(), sessions = new Map();
 const ROOT = path.join(__dirname, 'docs');
 const fail = (message, status=400) => Object.assign(new Error(message), { status });
@@ -15,7 +15,7 @@ function newPlayer(name, room) {
   const p={id,name,token,connected:false,seen:Date.now(),wins:0,color:colors.find(c=>!room.players.some(p=>p.color===c))||colors[0], streams:new Set()};
   room.players.push(p); sessions.set(token,{room,p}); return p;
 }
-function state(room,p) {return {serverNow:Date.now(),code:room.code,game:room.game,private:room.private,host:room.host,you:p.id,phase:room.match?.phase||'lobby',players:room.players.map(({id,name,connected,wins,color})=>({id,name,connected,wins,color})),chat:room.chat,match:room.match?publicGame(room.match,p.id):null};}
+function state(room,p) {return {serverNow:Date.now(),code:room.code,game:room.game,private:room.private,rounds:room.rounds,host:room.host,you:p.id,phase:room.match?.phase||'lobby',players:room.players.map(({id,name,connected,wins,color})=>({id,name,connected,wins,color})),chat:room.chat,match:room.match?publicGame(room.match,p.id):null};}
 function send(res,event,data){res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);}
 function broadcast(room){room.updated=Date.now(); for(const p of room.players) for(const res of p.streams) send(res,'state',state(room,p));}
 function system(room,text){room.chat.push({id:randomBytes(6).toString('hex'),name:'AREA 51',text,system:true});room.chat=room.chat.slice(-60);}
@@ -48,14 +48,15 @@ const server=http.createServer(async(req,res)=>{
       rate(req);const b=await read(req);
       if(route==='/api/create'||route==='/api/join'){
         const name=clean(b.name,22);if(!name)throw fail('Enter a player name.');let room;
-        if(route==='/api/create'){if(typeof b.game!=='string'||!Object.hasOwn(GAMES,b.game))throw fail('Unknown game.');if(rooms.size>=300)throw fail('Server is full.',503);room={code:code(),game:b.game,private:b.private===true,players:[],chat:[],host:null,match:null,updated:Date.now()};rooms.set(room.code,room);}
+        if(route==='/api/create'){if(typeof b.game!=='string'||!Object.hasOwn(GAMES,b.game))throw fail('Unknown game.');if(rooms.size>=300)throw fail('Server is full.',503);room={code:code(),game:b.game,private:b.private===true,rounds:[0,3,5,10,20].includes(b.rounds)?b.rounds:b.game==='rps'?3:5,players:[],chat:[],host:null,match:null,updated:Date.now()};rooms.set(room.code,room);}
         else {room=rooms.get(clean(b.code,6).toUpperCase());if(!room)throw fail('Room not found.',404);if(room.match)throw fail('This match has already started.');if(room.players.length>=GAMES[room.game].max)throw fail('Room is full.');}
         const p=newPlayer(name,room);if(!room.host)room.host=p.id;system(room,`${p.name} joined the room.`);broadcast(room);return json(res,{token:p.token,state:state(room,p)});
       }
       const {room,p}=lookup(b.token);
       if(route==='/api/leave'){remove(room,p);return json(res,{ok:true});}
       if(route==='/api/chat'){const message=clean(b.text,240);if(!message)throw fail('Message is empty.');if(Date.now()-(p.lastChat||0)<500)throw fail('Please slow down.');p.lastChat=Date.now();room.chat.push({id:randomBytes(6).toString('hex'),name:p.name,text:message,player:p.id});room.chat=room.chat.slice(-60);}
-      else if(route==='/api/start'){if(room.host!==p.id)throw fail('Only the host can start.');if(room.match&&room.match.phase!=='finished')throw fail('Match is already running.');if(room.players.length<2||room.players.some(x=>!x.connected))throw fail('At least two connected players are required; all room members must be online.');room.match=createMatch(room.game,room.players.map(x=>x.id),Date.now());system(room,'Match started. Good luck!');}
+      else if(route==='/api/start'){if(room.host!==p.id)throw fail('Only the host can start.');if(room.match&&room.match.phase!=='finished')throw fail('Match is already running.');if(room.players.length<2||room.players.some(x=>!x.connected))throw fail('At least two connected players are required; all room members must be online.');room.match=createMatch(room.game,room.players.map(x=>x.id),Date.now(),room.rounds);system(room,'Match started. Good luck!');}
+      else if(route==='/api/stop'){if(room.host!==p.id)throw fail('Only the host can end the match.');if(!room.match||room.match.phase!=='playing')throw fail('No active match.');stopMatch(room.match);system(room,'Host ended the match.');}
       else if(route==='/api/lobby-reset'){if(room.host!==p.id)throw fail('Only the host can return to the lobby.');if(room.match?.phase==='playing')throw fail('Finish the match first.');resetRoom(room);}
       else if(route==='/api/move'){if(!room.match)throw fail('No active match.');applyMove(room.match,p.id,b.move,Date.now());}
       else throw fail('Not found.',404);

@@ -1,4 +1,4 @@
-# AREA 51 GAMES
+# AREA 51 GAMES — V2.0
 
 A responsive, Apple-inspired dark glassmorphism multiplayer arcade. Built with plain HTML, CSS, JavaScript and Node.js 22+, with no third-party runtime dependencies.
 
@@ -6,10 +6,30 @@ A responsive, Apple-inspired dark glassmorphism multiplayer arcade. Built with p
 | --- | --- | --- |
 | Tic Tac Toe | 2 | Get three in a row. |
 | Connect Four | 2 | Drop discs; connect four in any direction. |
-| Rock Paper Scissors | 2 | Highest score after three simultaneous rounds wins. |
-| Reaction Rush | 2–6 | Tap only after green; fastest valid server arrival wins each of five rounds. |
-| Trivia Clash | 2–6 | Five randomized questions; correct answers earn points. |
-| Word Blitz | 2–6 | First correct unscramble wins each of five rounds. |
+| Rock Paper Scissors | 2 | Highest score after simultaneous rounds wins. |
+| Reaction Rush | 2–6 | Tap only after green; fastest valid server arrival wins each round. |
+| Trivia Clash | 2–6 | Free-text questions with aliases; each correct player earns a point. |
+| Word Blitz | 2–6 | First correct unscramble wins each round. |
+| Math Mayhem | 2–6 | Random equations; first correct answer wins. |
+| Number Hunt | 2–6 | Guess 1–100, with private higher/lower hints. |
+| Code Breaker | 2–6 | Crack four digits using exact/misplaced hints. |
+| Typing Race | 2–6 | First exact transcription of a generated sentence wins. |
+| Memory Matrix | 2–6 | Memorize digits for five seconds; one attempt per player. |
+| Riddle Rush | 2–6 | Type guesses; first accepted solution wins. |
+| Creative Clash | 2–6 | Original text responses; peer votes with 3+ players, participation points with 2. |
+| Truth or Dare | 2–6 | Choose a safe prompt or skip; participation scoring. |
+
+Round-based rooms support 3, 5, 10, 20 or endless rounds. The host can stop a match. Board games end normally on a win or draw. Trivia, word, riddle and party banks reshuffle after exhaustion; generated challenges can repeat by chance. Answers are typed rather than selected; factual games use accepted answers and aliases (not AI semantic grading). Number/code/word/trivia/math/riddle/typing guesses may be retried within the round timer, unless already correct or the round ends. Free responses allow up to 500 characters. Memory Matrix has one attempt per round. No API key or paid service is required.
+
+## Upgrade your existing Render deployment (no IDE required)
+
+1. Download and extract the V2 ZIP. Keep a copy of your existing GitHub repository for backup.
+2. In the **existing** GitHub repository connected to Render, select **Add file → Upload files**.
+3. Drag the contents of the extracted `area-51-games` folder into the upload area, including `docs`, `test`, and the new root `content.js`. Do not upload the parent folder or ZIP. Verify the displayed paths. If browser folder upload does not include `.github`, the old workflow is compatible.
+4. Commit directly to the connected branch (usually `main`), or merge a pull request to it. Preserve any custom `docs/config.js` if you also use GitHub Pages; the included empty API URL is correct for same-origin Render.
+5. Render should automatically deploy if auto-deploy is enabled. Otherwise open the existing service and choose **Manual Deploy → Deploy latest commit**. Keep `npm ci` and `npm start` unchanged.
+6. After deploy succeeds, refresh your existing Render website (Ctrl+F5), verify 14 cards, then test with two browser sessions. Existing URL stays the same because you update the same service. In-memory rooms reset during deploy.
+
 
 Public and private rooms, guest nicknames, host controls, live chat, room-scoped scores, rematches and temporary reconnection are included. No account registration or paid API required.
 
